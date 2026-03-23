@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hub de Análises</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F6F2;
+  --surface: #FFFFFF;
+  --surface2: #F0EFE9;
+  --border: rgba(0,0,0,0.08);
+  --border-strong: rgba(0,0,0,0.14);
+  --text: #1A1917;
+  --text-2: #6B6A65;
+  --text-3: #9E9D99;
+  --green: #1D9E75; --green-bg: #E1F5EE; --green-text: #085041;
+  --blue: #2B7FD4; --blue-bg: #E6F1FB; --blue-text: #0C447C;
+  --purple: #6C63D4; --purple-bg: #EEEDFE; --purple-text: #3C3489;
+  --amber: #C47A15; --amber-bg: #FAEEDA; --amber-text: #633806;
+  --red: #C93535; --red-bg: #FCEBEB; --red-text: #791F1F;
+  --gray-bg: #F0EFE9; --gray-text: #5F5E5A;
+  --radius: 10px; --radius-sm: 6px;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Layout */
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 28px 0; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+.main { padding: 32px 36px; overflow-y: auto; }
+
+/* Sidebar */
+.logo { padding: 0 20px 28px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.logo-mark { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--text-3); text-transform: uppercase; margin-bottom: 4px; }
+.logo-name { font-size: 15px; font-weight: 500; color: var(--text); }
+.nav-section { padding: 0 12px; margin-bottom: 6px; }
+.nav-label { font-size: 10px; letter-spacing: 0.1em; color: var(--text-3); text-transform: uppercase; padding: 0 8px; margin-bottom: 4px; }
+.nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-2); font-family: var(--font); font-size: 13px; cursor: pointer; text-align: left; transition: all 0.15s; }
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-btn.active { background: var(--text); color: #fff; }
+.nav-btn .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.nav-footer { margin-top: auto; padding: 20px; border-top: 1px solid var(--border); }
+.nav-footer p { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+
+/* Page header */
+.page-header { margin-bottom: 28px; }
+.page-week { font-size: 11px; font-family: var(--mono); color: var(--text-3); letter-spacing: 0.06em; margin-bottom: 6px; }
+.page-title { font-size: 24px; font-weight: 500; color: var(--text); }
+.page-sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+/* Sections */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Metrics grid */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+.metric-label { font-size: 11px; color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+.metric-value { font-size: 24px; font-weight: 500; color: var(--text); display: flex; align-items: baseline; gap: 5px; line-height: 1; }
+.metric-arrow { font-size: 14px; }
+.metric-delta { font-size: 11px; margin-top: 6px; }
+.up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--text-3); }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; }
+.card-title { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Progress bars */
+.prog-item { margin-bottom: 14px; }
+.prog-item:last-child { margin-bottom: 0; }
+.prog-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.prog-name { font-weight: 500; color: var(--text); }
+.prog-val { color: var(--text-2); font-family: var(--mono); font-size: 12px; }
+.prog-track { height: 5px; border-radius: 99px; background: var(--surface2); overflow: visible; position: relative; }
+.prog-fill { height: 100%; border-radius: 99px; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+.b-kaizen { background: var(--green-bg); color: var(--green-text); }
+.b-pm { background: var(--blue-bg); color: var(--blue-text); }
+.b-esquadrao { background: var(--purple-bg); color: var(--purple-text); }
+.b-alta { background: var(--red-bg); color: var(--red-text); }
+.b-media { background: var(--amber-bg); color: var(--amber-text); }
+.b-baixa { background: var(--green-bg); color: var(--green-text); }
+.b-concluido { background: var(--green-bg); color: var(--green-text); }
+.b-andamento { background: var(--blue-bg); color: var(--blue-text); }
+.b-previsto { background: var(--purple-bg); color: var(--purple-text); }
+.b-atrasado { background: var(--red-bg); color: var(--red-text); }
+.b-aguardando { background: var(--gray-bg); color: var(--gray-text); }
+.tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 10px; font-weight: 500; }
+.tag-diag { background: var(--amber-bg); color: var(--amber-text); }
+.tag-proj { background: var(--blue-bg); color: var(--blue-text); }
+.tag-val { background: var(--purple-bg); color: var(--purple-text); }
+.tag-dash { background: var(--green-bg); color: var(--green-text); }
+
+/* Table */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); font-weight: 500; padding: 0 12px 10px 0; text-align: left; border-bottom: 1px solid var(--border); }
+.tbl td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl .title-cell { font-weight: 500; color: var(--text); }
+.tbl .sub-cell { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+/* Entregas rows */
+.entrega-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.entrega-row:last-child { border-bottom: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.entrega-info { flex: 1; }
+.entrega-title { font-size: 13px; font-weight: 500; color: var(--text); }
+.entrega-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+/* Próximas rows */
+.prox-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.prox-row:last-child { border-bottom: none; }
+.prox-date { font-family: var(--mono); font-size: 11px; color: var(--text-3); min-width: 48px; }
+.prox-title { font-size: 13px; font-weight: 500; color: var(--text); }
+
+/* Projeção box */
+.proj-box { margin-top: 14px; padding: 12px 14px; background: var(--surface2); border-radius: var(--radius-sm); }
+.proj-box-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 4px; }
+.proj-box-value { font-size: 15px; font-weight: 500; color: var(--text); }
+.proj-box-note { font-size: 11px; color: var(--amber); margin-left: 8px; }
+
+/* ====== FORMULÁRIO ====== */
+.form-overlay { display: none; position: fixed; inset: 0; background: rgba(26,25,23,0.5); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.form-overlay.open { display: flex; }
+.form-modal { background: var(--surface); border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.16); }
+.form-header { padding: 24px 28px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+.form-header-text h2 { font-size: 17px; font-weight: 500; color: var(--text); }
+.form-header-text p { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.form-close { background: var(--surface2); border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; color: var(--text-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.form-body { padding: 24px 28px; }
+.form-group { margin-bottom: 18px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; display: block; letter-spacing: 0.02em; }
+.form-label span { color: var(--red); margin-left: 2px; }
+.form-input, .form-select, .form-textarea { width: 100%; padding: 10px 13px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-family: var(--font); font-size: 13px; color: var(--text); outline: none; transition: border-color 0.15s; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--text); }
+.form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+.form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239E9D99' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-footer { padding: 16px 28px 24px; display: flex; gap: 10px; justify-content: flex-end; }
+.btn { padding: 10px 20px; border-radius: var(--radius-sm); font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }
+.btn-secondary { background: transparent; border-color: var(--border-strong); color: var(--text-2); }
+.btn-secondary:hover { background: var(--surface2); }
+.btn-primary { background: var(--text); color: #fff; }
+.btn-primary:hover { opacity: 0.88; }
+.open-form-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; transition: all 0.15s; margin-bottom: 20px; }
+.open-form-btn:hover { background: var(--text); color: #fff; border-color: var(--text); }
+.open-form-btn .plus { font-size: 18px; line-height: 1; }
+
+/* Sucesso */
+.success-toast { display: none; position: fixed; bottom: 28px; right: 28px; background: var(--text); color: #fff; padding: 14px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 500; z-index: 200; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* Demandas dinâmicas */
+#demandas-lista .demand-new { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Analytics</div>
+      <div class="logo-name">Hub de análises</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Gestão</div>
+      <button class="nav-btn active" onclick="switchTab('demandas', this)">
+        <span class="dot" style="background:#C93535;"></span> Demandas
+      </button>
+    </div>
+    <div class="nav-section" style="margin-top:12px;">
+      <div class="nav-label">Times</div>
+      <button class="nav-btn" onclick="switchTab('kaizen', this)">
+        <span class="dot" style="background:#1D9E75;"></span> Kaizen
+      </button>
+      <button class="nav-btn" onclick="switchTab('pm', this)">
+        <span class="dot" style="background:#2B7FD4;"></span> P&amp;M
+      </button>
+      <button class="nav-btn" onclick="switchTab('esquadrao', this)">
+        <span class="dot" style="background:#6C63D4;"></span> Esquadrão
+      </button>
+    </div>
+    <div class="nav-footer">
+      <p>Semana 12<br>17–23 mar 2026</p>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ===== DEMANDAS ===== -->
+    <div id="demandas" class="section active">
+      <div class="page-header">
+        <div class="page-week">SEMANA 12 · 17–23 MAR 2026</div>
+        <div class="page-title">Demandas</div>
+        <div class="page-sub">Fila unificada dos três times</div>
+      </div>
+
+      <button class="open-form-btn" onclick="openForm()">
+        <span class="plus">+</span> Abrir nova demanda
+      </button>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Total</div>
+          <div class="metric-value" id="m-total">6</div>
+          <div class="metric-delta muted" id="m-abertas">3 abertas esta semana</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Prioridade alta</div>
+          <div class="metric-value">6</div>
+          <div class="metric-delta down">0 atrasadas</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Em andamento</div>
+          <div class="metric-value">0</div>
+          <div class="metric-delta up">0 vs semana passada</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Concluídas</div>
+          <div class="metric-value">6</div>
+          <div class="metric-delta up">esta semana</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Fila de demandas</div>
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th style="width:38%;">Demanda</th>
+              <th>Time</th>
+              <th>Prioridade</th>
+              <th>Status</th>
+              <th>Prazo</th>
+            </tr>
+          </thead>
+          <tbody id="demandas-lista">
+            <tr>
+              <td><div class="title-cell">Oltil Rechamada</div><div class="sub-cell">Análise de processo + performance</div></td>
+              <td><span class="badge b-kaizen">Kaizen</span></td>
+              <td><span class="badge b-alta">Alta</span></td>
+              <td><span class="badge b-andamento">Concluído</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">16 mar</td>
+            </tr>
+            <tr>
+              <td><div class="title-cell">Rechamada X Abandono</div><div class="sub-cell">Diagnóstico</div></td>
+              <td><span class="badge b-pm">Kaizen</span></td>
+              <td><span class="badge b-alta">Alta</span></td>
+              <td><span class="badge b-andamento">Concluído</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">17 mar</td>
+            </tr>
+            <tr>
+              <td><div class="title-cell">Projeção Rate</div><div class="sub-cell">Projeção</div></td>
+              <td><span class="badge b-esquadrao">Esquadrão</span></td>
+              <td><span class="badge b-alta">Alta</span></td>
+              <td><span class="badge b-concluido">Em andamento</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">24 mar</td>
+            </tr>
+            <tr>
+              <td><div class="title-cell">Rechamada Vs Impacto Sistêmico</div><div class="sub-cell">Diagnóstico</div></td>
+              <td><span class="badge b-pm">Kaizen</span></td>
+              <td><span class="badge b-media">Alta</span></td>
+              <td><span class="badge b-previsto">Concluído</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">19 mar</td>
+            </tr>
+            <tr>
+              <td><div class="title-cell">Rechamada entre Canais</div><div class="sub-cell">Diagnóstico + recomendações</div></td>
+              <td><span class="badge b-kaizen">Kaizen</span></td>
+              <td><span class="badge b-media">Alta</span></td>
+              <td><span class="badge b-aguardando">Concluído</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">19 Mar</td>
+            </tr>
+            <tr>
+              <td><div class="title-cell">Motivos Rechamada</div><div class="sub-cell">Pesquisa exploratória</div></td>
+              <td><span class="badge b-pm">Kaizen</span></td>
+              <td><span class="badge b-baixa">Alta</span></td>
+              <td><span class="badge b-aguardando">Concluído</span></td>
+              <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">19 Mar</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== KAIZEN ===== -->
+    <div id="kaizen" class="section">
+      <div class="page-header">
+        <div class="page-week">SEMANA 12 · 17–23 MAR 2026</div>
+        <div class="page-title">Time Kaizen</div>
+        <div class="page-sub">Eficiência operacional e melhoria contínua</div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Eficiência média</div><div class="metric-value">100% <span class="metric-arrow up">↑</span></div><div class="metric-delta up">+5pp vs semana anterior</div></div>
+        <div class="metric"><div class="metric-label">Meta da semana</div><div class="metric-value">100%</div><div class="metric-delta muted">faltam 2pp</div></div>
+        <div class="metric"><div class="metric-label">Entregas esta semana</div><div class="metric-value">5 <span style="font-size:14px;color:var(--text-3);">/ 3</span></div><div class="metric-delta muted">1 prevista</div></div>
+        <div class="metric"><div class="metric-label">Ganho estimado</div><div class="metric-value">R$00k</div><div class="metric-delta up">validado em análise</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Progresso vs meta — processos</div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Planjamento Kaizen</span><span class="prog-val">100% / 100%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#5DCAA5;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Evento Kaizen</span><span class="prog-val">100% / 100%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#EF9F27;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Sustentação</span><span class="prog-val">60% / 100%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:60%;background:#1D9E75;"></div></div>
+          </div>
+         
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="flex:1;">
+            <div class="card-title">Estudos e entregas recentes</div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#1D9E75;"></div>
+              <div class="entrega-info"><div class="entrega-title">Rechamada entre Canais</div><div class="entrega-meta">Entregue 19 mar · Diagnóstico</div></div>
+              <span class="badge b-concluido">Concluído</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#2B7FD4;"></div>
+              <div class="entrega-info"><div class="entrega-title">Rechada VS Impactos Sistêmicos</div><div class="entrega-meta">Entregue 19 mar · Diagnóstico</div></div>
+              <span class="badge b-andamento">Concluído</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#C93535;"></div>
+              <div class="entrega-info"><div class="entrega-title">Projeção de ganhos Q2</div><div class="entrega-meta">Atrasado · Projeção</div></div>
+              <span class="badge b-atrasado">Atrasado</span>
+            </div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="card-title">Próximas entregas previstas</div>
+            <div class="prox-row"><span class="prox-date">24 mar</span><span class="tag tag-diag">Diagnóstico</span><span class="prox-title">Eficiência operacional</span></div>
+            <div class="prox-row"><span class="prox-date">2 abr</span><span class="tag tag-diag">Diagnóstico</span><span class="prox-title">Análise de perda no funil</span></div>
+            <div class="prox-row"><span class="prox-date">10 abr</span><span class="tag tag-proj">Projeção</span><span class="prox-title">Ganhos e oportunidades Q2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== P&M ===== -->
+    <div id="pm" class="section">
+      <div class="page-header">
+        <div class="page-week">SEMANA 12 · 17–23 MAR 2026</div>
+        <div class="page-title">Time P&amp;M</div>
+        <div class="page-sub">Produto e métricas de crescimento</div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Taxa de conversão</div><div class="metric-value">3,2% <span class="metric-arrow down">↓</span></div><div class="metric-delta down">-0,4pp vs semana anterior</div></div>
+        <div class="metric"><div class="metric-label">Meta de conversão</div><div class="metric-value">3,8%</div><div class="metric-delta muted">gap de 0,6pp</div></div>
+        <div class="metric"><div class="metric-label">Hipóteses validadas</div><div class="metric-value">5 <span style="font-size:14px;color:var(--text-3);">/ 8</span></div><div class="metric-delta up">2 novas esta semana</div></div>
+        <div class="metric"><div class="metric-label">Churn mensal</div><div class="metric-value">2,1% <span class="metric-arrow up">↓</span></div><div class="metric-delta up">-0,3pp (melhora)</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Progresso vs meta — indicadores</div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Conversão</span><span class="prog-val">3,2% / 3,8%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:84%;background:#EF9F27;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Retenção</span><span class="prog-val">97,9% / 97,5%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#1D9E75;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">NPS</span><span class="prog-val">47 / 50</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:94%;background:#5DCAA5;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Hipóteses validadas</span><span class="prog-val">5 / 8</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:62%;background:#2B7FD4;"></div></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="flex:1;">
+            <div class="card-title">Estudos e entregas recentes</div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#1D9E75;"></div>
+              <div class="entrega-info"><div class="entrega-title">Análise de coorte de churn</div><div class="entrega-meta">Entregue 19 mar · Validação</div></div>
+              <span class="badge b-concluido">Concluído</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#2B7FD4;"></div>
+              <div class="entrega-info"><div class="entrega-title">Validação de hipótese de churn</div><div class="entrega-meta">Em andamento · Diagnóstico</div></div>
+              <span class="badge b-andamento">Andamento</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#6C63D4;"></div>
+              <div class="entrega-info"><div class="entrega-title">Benchmark competitivo</div><div class="entrega-meta">Previsto · Pesquisa</div></div>
+              <span class="badge b-previsto">Previsto</span>
+            </div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="card-title">Próximas entregas previstas</div>
+            <div class="prox-row"><span class="prox-date">25 mar</span><span class="tag tag-val">Validação</span><span class="prox-title">Hipótese de churn</span></div>
+            <div class="prox-row"><span class="prox-date">30 mar</span><span class="tag tag-proj">Projeção</span><span class="prox-title">Metas Q2</span></div>
+            <div class="prox-row"><span class="prox-date">10 abr</span><span class="tag tag-diag">Diagnóstico</span><span class="prox-title">Benchmark competitivo</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ESQUADRÃO ===== -->
+    <div id="esquadrao" class="section">
+      <div class="page-header">
+        <div class="page-week">SEMANA 12 · 17–23 MAR 2026</div>
+        <div class="page-title">Esquadrão de rate</div>
+        <div class="page-sub">Acompanhamento e projeções de rate</div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Rate atual</div><div class="metric-value">94,3% <span class="metric-arrow up">↑</span></div><div class="metric-delta up">+1,2pp vs semana anterior</div></div>
+        <div class="metric"><div class="metric-label">Meta do mês</div><div class="metric-value">96%</div><div class="metric-delta muted">faltam 1,7pp</div></div>
+        <div class="metric"><div class="metric-label">Tendência semanal</div><div class="metric-value">+0,3pp <span class="metric-arrow up">↑</span></div><div class="metric-delta up">3ª semana consecutiva</div></div>
+        <div class="metric"><div class="metric-label">Alertas ativos</div><div class="metric-value">2</div><div class="metric-delta down">requer atenção</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Progresso vs meta — componentes do rate</div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Rate geral</span><span class="prog-val">94,3% / 96%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:98%;background:#EF9F27;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Canal A</span><span class="prog-val">96,1% / 96%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#1D9E75;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Canal B</span><span class="prog-val">92,4% / 96%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:96%;background:#E24B4A;"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-row"><span class="prog-name">Canal C</span><span class="prog-val">94,8% / 96%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:99%;background:#EF9F27;"></div></div>
+          </div>
+          <div class="proj-box">
+            <div class="proj-box-label">Projeção fim do mês</div>
+            <div class="proj-box-value">95,6% <span class="proj-box-note">abaixo da meta de 96%</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="flex:1;">
+            <div class="card-title">Estudos e entregas recentes</div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#1D9E75;"></div>
+              <div class="entrega-info"><div class="entrega-title">Dashboard semanal de rate</div><div class="entrega-meta">Entregue 22 mar · Dashboard</div></div>
+              <span class="badge b-concluido">Concluído</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#2B7FD4;"></div>
+              <div class="entrega-info"><div class="entrega-title">Diagnóstico de queda no Canal B</div><div class="entrega-meta">Em andamento · Diagnóstico</div></div>
+              <span class="badge b-andamento">Andamento</span>
+            </div>
+            <div class="entrega-row">
+              <div class="dot" style="background:#1D9E75;"></div>
+              <div class="entrega-info"><div class="entrega-title">Projeção de fechamento do mês</div><div class="entrega-meta">Entregue 21 mar · Projeção</div></div>
+              <span class="badge b-concluido">Concluído</span>
+            </div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="card-title">Próximas entregas previstas</div>
+            <div class="prox-row"><span class="prox-date">25 mar</span><span class="tag tag-diag">Diagnóstico</span><span class="prox-title">Causa raiz Canal B</span></div>
+            <div class="prox-row"><span class="prox-date">29 mar</span><span class="tag tag-dash">Dashboard</span><span class="prox-title">Acompanhamento semanal</span></div>
+            <div class="prox-row"><span class="prox-date">31 mar</span><span class="tag tag-proj">Projeção</span><span class="prox-title">Fechamento de março</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== FORMULÁRIO MODAL ===== -->
+<div class="form-overlay" id="formOverlay" onclick="handleOverlayClick(event)">
+  <div class="form-modal">
+    <div class="form-header">
+      <div class="form-header-text">
+        <h2>Nova demanda de análise</h2>
+        <p>Preencha as informações para abrir uma solicitação</p>
+      </div>
+      <button class="form-close" onclick="closeForm()">✕</button>
+    </div>
+    <div class="form-body">
+      <div class="form-group">
+        <label class="form-label">Título da demanda <span>*</span></label>
+        <input class="form-input" type="text" id="f-titulo" placeholder="Ex: Diagnóstico de eficiência do processo X">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Time solicitante <span>*</span></label>
+          <select class="form-select" id="f-time">
+            <option value="">Selecione</option>
+            <option value="Kaizen">Kaizen</option>
+            <option value="P&M">P&amp;M</option>
+            <option value="Esquadrão">Esquadrão</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de análise <span>*</span></label>
+          <select class="form-select" id="f-tipo">
+            <option value="">Selecione</option>
+            <option value="Diagnóstico">Diagnóstico</option>
+            <option value="Projeção">Projeção</option>
+            <option value="Validação">Validação de hipótese</option>
+            <option value="Dashboard">Dashboard</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Prioridade <span>*</span></label>
+          <select class="form-select" id="f-prioridade">
+            <option value="">Selecione</option>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Prazo desejado <span>*</span></label>
+          <input class="form-input" type="date" id="f-prazo">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição e contexto</label>
+        <textarea class="form-textarea" id="f-descricao" placeholder="Descreva o problema, a hipótese ou o que precisa ser analisado..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Solicitante</label>
+        <input class="form-input" type="text" id="f-solicitante" placeholder="Seu nome">
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-secondary" onclick="closeForm()">Cancelar</button>
+      <button class="btn btn-primary" onclick="submitForm()">Abrir demanda</button>
+    </div>
+  </div>
+</div>
+
+<div class="success-toast" id="toast">Demanda aberta com sucesso</div>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function openForm() {
+  document.getElementById('formOverlay').classList.add('open');
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('open');
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('formOverlay')) closeForm();
+}
+
+const badgeMap = {
+  time: { 'Kaizen': 'b-kaizen', 'P&M': 'b-pm', 'Esquadrão': 'b-esquadrao' },
+  prioridade: { 'Alta': 'b-alta', 'Média': 'b-media', 'Baixa': 'b-baixa' }
+};
+
+function submitForm() {
+  const titulo = document.getElementById('f-titulo').value.trim();
+  const time = document.getElementById('f-time').value;
+  const tipo = document.getElementById('f-tipo').value;
+  const prioridade = document.getElementById('f-prioridade').value;
+  const prazo = document.getElementById('f-prazo').value;
+
+  if (!titulo || !time || !tipo || !prioridade || !prazo) {
+    alert('Por favor, preencha todos os campos obrigatórios.');
+    return;
+  }
+
+  const prazoFormatted = new Date(prazo + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+  const timeBadge = badgeMap.time[time] || 'b-kaizen';
+  const prioBadge = badgeMap.prioridade[prioridade] || 'b-media';
+
+  const tr = document.createElement('tr');
+  tr.className = 'demand-new';
+  tr.innerHTML = `
+    <td><div class="title-cell">${titulo}</div><div class="sub-cell">${tipo}</div></td>
+    <td><span class="badge ${timeBadge}">${time}</span></td>
+    <td><span class="badge ${prioBadge}">${prioridade}</span></td>
+    <td><span class="badge b-aguardando">Aguardando</span></td>
+    <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);">${prazoFormatted}</td>
+  `;
+  document.getElementById('demandas-lista').prepend(tr);
+
+  const totalEl = document.getElementById('m-total');
+  totalEl.textContent = parseInt(totalEl.textContent) + 1;
+
+  ['f-titulo','f-time','f-tipo','f-prioridade','f-prazo','f-descricao','f-solicitante']
+    .forEach(id => document.getElementById(id).value = '');
+
+  closeForm();
+
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 3000);
+}
+</script>
+</body>
+</html>
